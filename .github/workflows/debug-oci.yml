@@ -15,7 +15,7 @@ jobs:
           OCI_SSH_PUBLIC_KEY: ${{ secrets.OCI_SSH_PUBLIC_KEY }}
         run: |
           mkdir -p ~/.oci
-          printf '%s' "$OCI_PRIVATE_KEY" > ~/.oci/oci_api_key.pem
+          printf '%s\n' "$OCI_PRIVATE_KEY" > ~/.oci/oci_api_key.pem
           chmod 600 ~/.oci/oci_api_key.pem
           printf '[DEFAULT]\nuser=%s\nfingerprint=%s\ntenancy=%s\nregion=%s\nkey_file=%s\n' "$OCI_USER" "$OCI_FINGERPRINT" "$OCI_TENANCY" "$OCI_REGION" "$HOME/.oci/oci_api_key.pem" > ~/.oci/config
           echo "key_file_bytes=$(wc -c < ~/.oci/oci_api_key.pem)"
@@ -27,3 +27,9 @@ jobs:
           echo "region_sha256=$(printf '%s' "$OCI_REGION" | sha256sum | cut -d' ' -f1)"
           echo "ssh_sha256=$(printf '%s' "$OCI_SSH_PUBLIC_KEY" | sha256sum | cut -d' ' -f1)"
           openssl rsa -in ~/.oci/oci_api_key.pem -pubout -outform DER 2>/dev/null | python3 -c "import hashlib,sys; d=hashlib.md5(sys.stdin.buffer.read()).hexdigest(); print('key_md5_fingerprint=' + ':'.join(d[i:i+2] for i in range(0,32,2)))"
+          date -u
+      - name: Test OCI API auth
+        run: |
+          date -u
+          pip install -q oci
+          python3 -c "import oci; config = oci.config.from_file(); identity = oci.identity.IdentityClient(config); ads = identity.list_availability_domains(config['tenancy']).data; print('ADs OK:', [a.name for a in ads])"
