@@ -29,7 +29,15 @@ jobs:
           openssl rsa -in ~/.oci/oci_api_key.pem -pubout -outform DER 2>/dev/null | python3 -c "import hashlib,sys; d=hashlib.md5(sys.stdin.buffer.read()).hexdigest(); print('key_md5_fingerprint=' + ':'.join(d[i:i+2] for i in range(0,32,2)))"
           date -u
       - name: Test OCI API auth
+        env:
+          OCI_USER: ${{ secrets.OCI_USER }}
+          OCI_TENANCY: ${{ secrets.OCI_TENANCY }}
         run: |
           date -u
-          pip install -q oci
-          python3 -c "import oci; config = oci.config.from_file(); identity = oci.identity.IdentityClient(config); ads = identity.list_availability_domains(config['tenancy']).data; print('ADs OK:', [a.name for a in ads])"
+          pip install -q oci oci-cli
+          echo "--- CLI user get ---"
+          oci --auth api_key iam user get --user-id "$OCI_USER" || true
+          echo "--- CLI availability-domain list ---"
+          oci --auth api_key iam availability-domain list --compartment-id "$OCI_TENANCY" || true
+          echo "--- SDK list_availability_domains ---"
+          python3 -c "import oci; config = oci.config.from_file(); identity = oci.identity.IdentityClient(config); ads = identity.list_availability_domains(config['tenancy']).data; print('ADs OK:', [a.name for a in ads])" || true
