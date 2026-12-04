@@ -43,7 +43,7 @@ jobs:
           mkdir -p ~/.oci
 
           # Write API private key
-          printf '%s' "$OCI_PRIVATE_KEY" > ~/.oci/oci_api_key.pem
+          printf '%s\n' "$OCI_PRIVATE_KEY" > ~/.oci/oci_api_key.pem
           chmod 600 ~/.oci/oci_api_key.pem
 
           # Write SSH public key (installed on the new instance)
