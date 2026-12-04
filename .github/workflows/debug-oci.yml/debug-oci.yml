@@ -1,0 +1,29 @@
+name: Debug OCI Credentials
+on:
+  workflow_dispatch:
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check OCI credential hashes
+        env:
+          OCI_USER: ${{ secrets.OCI_USER }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_TENANCY: ${{ secrets.OCI_TENANCY }}
+          OCI_REGION: ${{ secrets.OCI_REGION }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+          OCI_SSH_PUBLIC_KEY: ${{ secrets.OCI_SSH_PUBLIC_KEY }}
+        run: |
+          mkdir -p ~/.oci
+          printf '%s' "$OCI_PRIVATE_KEY" > ~/.oci/oci_api_key.pem
+          chmod 600 ~/.oci/oci_api_key.pem
+          printf '[DEFAULT]\nuser=%s\nfingerprint=%s\ntenancy=%s\nregion=%s\nkey_file=%s\n' "$OCI_USER" "$OCI_FINGERPRINT" "$OCI_TENANCY" "$OCI_REGION" "$HOME/.oci/oci_api_key.pem" > ~/.oci/config
+          echo "key_file_bytes=$(wc -c < ~/.oci/oci_api_key.pem)"
+          echo "key_file_sha256=$(sha256sum ~/.oci/oci_api_key.pem | cut -d' ' -f1)"
+          echo "private_key_secret_sha256=$(printf '%s' "$OCI_PRIVATE_KEY" | sha256sum | cut -d' ' -f1)"
+          echo "user_sha256=$(printf '%s' "$OCI_USER" | sha256sum | cut -d' ' -f1)"
+          echo "fingerprint_sha256=$(printf '%s' "$OCI_FINGERPRINT" | sha256sum | cut -d' ' -f1)"
+          echo "tenancy_sha256=$(printf '%s' "$OCI_TENANCY" | sha256sum | cut -d' ' -f1)"
+          echo "region_sha256=$(printf '%s' "$OCI_REGION" | sha256sum | cut -d' ' -f1)"
+          echo "ssh_sha256=$(printf '%s' "$OCI_SSH_PUBLIC_KEY" | sha256sum | cut -d' ' -f1)"
+          openssl rsa -in ~/.oci/oci_api_key.pem -pubout -outform DER 2>/dev/null | python3 -c "import hashlib,sys; d=hashlib.md5(sys.stdin.buffer.read()).hexdigest(); print('key_md5_fingerprint=' + ':'.join(d[i:i+2] for i in range(0,32,2)))"
